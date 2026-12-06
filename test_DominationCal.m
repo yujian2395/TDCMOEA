@@ -7,7 +7,6 @@ end
 
 function testBothCandidatesHaveNoNeighbors()
     population = [makeSolution(1,[0,1]), makeSolution(2,[1,0])];
-    % sqrt(2) < R, but neither point has a neighbor within sqrt(2)/2.
     expected = [1,2];
     assert(isequal(retainedIDs(population,1.5), expected), ...
         'Both isolated candidates must survive the density comparison.');
