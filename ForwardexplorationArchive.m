@@ -1,7 +1,7 @@
 function FA = ForwardexplorationArchive(FA, Offspring, zmin, Ns, Add)
     
     FA = [FA, Offspring];
-    NonDominated = DominationCal(FA, 0, 1e-6);
+    NonDominated = DominationCal(FA, 0, 1e-3);
     FA = FA(NonDominated);
     PopObj = FA.objs;
     [P, M] = size(PopObj);
