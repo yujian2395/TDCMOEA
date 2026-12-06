@@ -1,22 +1,4 @@
-classdef DASCMOP62 < PROBLEM
-% <2020> <multi> <real> <large/none> <constrained>
-% Difficulty-adjustable and scalable constrained benchmark MOP
-
-%------------------------------- Reference --------------------------------
-% Z. Fan, W. Li, X. Cai, H. Li, C. Wei, Q. Zhang, K. Deb, and E. Goodman.
-% Difficulty adjustable and scalable constrained multi-objective test
-% problem toolkit. Evolutionary Computation, 2020, 28(3): 339-378.
-%------------------------------- Copyright --------------------------------
-% Copyright (c) 2026 BIMK Group. You are free to use the PlatEMO for
-% research purposes. All publications which use this platform or any code
-% in the platform should acknowledge the use of "PlatEMO" and reference "Ye
-% Tian, Ran Cheng, Xingyi Zhang, and Yaochu Jin, PlatEMO: A MATLAB platform
-% for evolutionary multi-objective optimization [educational forum], IEEE
-% Computational Intelligence Magazine, 2017, 12(4): 73-87".
-%--------------------------------------------------------------------------
-
-% This function is written by Wenji Li
-    
+classdef DASCMOP62 < PROBLEM   
     methods
         %% Default settings of the problem
         function Setting(obj)
