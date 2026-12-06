@@ -1,83 +1,76 @@
-function LPCA = LayeredProgressiveConstraintArchive(LPCA, Offspring,activeCons, N)
-
-    LPCA = [LPCA,Offspring];
-    tmpPop = struct('decs', [], 'objs', [], 'cons', []);
-    for i = 1:length(LPCA)
-        tmpPop(i).decs = LPCA(i).decs;
-        tmpPop(i).objs = LPCA(i).objs;
-        cons_all = LPCA(i).cons;
-        tmpPop(i).cons = cons_all(activeCons);
-    end
-    CV = sum(max(0, vertcat(tmpPop.cons)), 2);
-    feasible = CV <= 0;
-    FeasiblePop = LPCA(feasible);
-    NonDomPop = [];
-    if ~isempty(FeasiblePop)
-        NonDominated = DominationCal(FeasiblePop, 1, 1e-6);
-        NonDomPop = FeasiblePop(NonDominated);
-    end
-    if isempty(NonDomPop) && ~isempty(FeasiblePop)
-        NonDomPop = FeasiblePop(1);
-    end
-    if isempty(NonDomPop)
-        NonDomPop = LPCA(1);
-    end
-    S = NonDomPop; 
-    [P, M] = size(S.objs);
-    if P <= N
-        finalPop = S;
-        while length(finalPop) < N
-            finalPop = [finalPop, S];
-        end
-        finalPop = finalPop(1:N);
-        LPCA = finalPop;
+function LPCA = LayeredProgressiveConstraintArchive(LPCA, Offspring, activeCons, N)
+    All = [LPCA, Offspring];
+    if isempty(All) || N <= 0
+        LPCA = All([]);
         return;
     end
-    Obj = S.objs;
-    zmin = min(Obj, [], 1);
-    zmax = max(Obj, [], 1);
-    Obj_norm = (Obj - zmin) ./ (zmax - zmin + 1e-10);
-    row_norm = sqrt(sum(Obj_norm.^2, 2));
-    zero_rows = row_norm < 1e-12;
-    if any(zero_rows)
-        diag_dir = ones(1, M) / sqrt(M);
-        for i = find(zero_rows)'
-            Obj_norm(i, :) = diag_dir * 1e-12;
-        end
+    Obj = vertcat(All.objs);
+    Cons = vertcat(All.cons);
+    if isempty(Cons)
+        Cons = zeros(size(Obj, 1), 0);
     end
-    [W, Ns] = UniformPoint(N, M);
-    diag_dir = ones(1, M) / sqrt(M);
-    W(1, :) = diag_dir;
-    Angle_W_to_W = acos(1 - pdist2(W, W, 'cosine'));
-    Angle_W_to_W(eye(Ns) == 1) = inf;
-    h = mean(min(Angle_W_to_W));
-    cos_vals = 1 - pdist2(W, Obj_norm, 'cosine');
-    cos_vals = max(min(cos_vals, 1), -1);
-    Angle_S_to_W = sin(acos(cos_vals)); 
-    selected = false(1, P);
-    finalPop = [];
-    for i = 1:Ns
-        Angle = Angle_S_to_W(i, :);
-        list = Angle <= h;
-        if sum(list) == 0
-            [~, idx] = min(Angle);
-            list(idx) = true;
-        end
-        cand = find(list);
-        cand_CV = CV(cand);
-        cand_feasible = cand_CV <= 1e-6;
-        if any(cand_feasible)
-
-            feas_cand = cand(cand_feasible);
-            [~, best_idx] = min(Angle(feas_cand));
-            best = feas_cand(best_idx);
+    ActiveCons = Cons(:, unique(activeCons(:)));
+    activeCV = sum(max(0, ActiveCons), 2);
+    validRows = find(all(isfinite(Obj), 2) & ...
+                     all(isfinite(ActiveCons), 2) & isfinite(activeCV));
+    if isempty(validRows)
+        LPCA = All([]);
+        return;
+    end
+    rows = validRows(activeCV(validRows) <= 0);
+    if isempty(rows)
+        [~, best] = min(activeCV(validRows));
+        rows = validRows(best);
+    else
+        activePopulation = struct('objs', Obj(rows, :), ...
+                                  'decs', vertcat(All(rows).decs), ...
+                                  'cons', ActiveCons(rows, :));
+        nonDominated = DominationCal(activePopulation, 1, 1e-3);
+        if any(nonDominated(:))
+            rows = rows(nonDominated(:));
         else
-
-            [~, best_idx] = min(cand_CV);
-            best = cand(best_idx);
+            rows = rows(1);
         end
-        finalPop = [finalPop, S(best)];
-        selected(best) = true; 
     end
-    LPCA = finalPop;
+
+    P = numel(rows);
+    if P <= N
+        positions = mod(0:N-1, P) + 1;
+    else
+        positions = selectByDirection(Obj(rows, :), N);
+    end
+    LPCA = All(reshape(rows(positions), 1, []));
+end
+
+function positions = selectByDirection(Obj, N)
+    [P, M] = size(Obj);
+    diagonal = ones(1, M) / sqrt(M);
+    if N == 1 || M == 1
+        W = diagonal;
+    else
+        W = UniformPoint(N, M);
+        W(1, :) = diagonal;
+        W = W(1:min(size(W, 1), N), :);
+    end
+    W = W ./ sqrt(sum(W.^2, 2));
+
+    lower = min(Obj, [], 1);
+    span = max(Obj, [], 1) - lower;
+    span(span == 0) = 1;
+    directions = (Obj - lower) ./ span;
+    lengthByRow = sqrt(sum(directions.^2, 2));
+    zeroRows = lengthByRow == 0;
+    directions(zeroRows, :) = repmat(diagonal, nnz(zeroRows), 1);
+    lengthByRow(zeroRows) = 1;
+    directions = directions ./ lengthByRow;
+    similarity = W * directions.';
+    positions = zeros(1, N);
+    available = true(1, P);
+    for i = 1:N
+        direction = 1 + mod(i - 1, size(W, 1));
+        score = similarity(direction, :);
+        score(~available) = -Inf;
+        [~, positions(i)] = max(score);
+        available(positions(i)) = false;
+    end
 end
