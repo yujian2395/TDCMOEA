@@ -3,7 +3,7 @@ function DA = DiversityArchive(DA, Offspring, zmin, Ns, gen, maxGen)
     Obj = S.objs;                              
     Con = S.cons;                               
     CV  = sum(max(0, Con), 2);             
-    NonDominated = DominationCal(S, 1,1e-6);
+    NonDominated = DominationCal(S, 1,1e-3);
  
     S   = S(NonDominated);
     Obj = Obj(NonDominated, :);
