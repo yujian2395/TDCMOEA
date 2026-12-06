@@ -84,20 +84,12 @@ The following parameters are used in the implementation.
 
 | Parameter | Description | Value |
 |-----------|-------------|-------|
-| `e1` | Environmental selection strategy for FA | 1 |
-| `e2` | Environmental selection strategy for FEA | 1 |
 | `overlapThreshold` | Jaccard similarity threshold | 0.15 |
 | `R` | Neighborhood activation radius | 1e-3 |
 | `n1` | Neighbor-count difference threshold | 15 |
 | `t1` | First stage transition threshold | 0.35 |
 | `t2` | Second stage transition threshold | 0.70 |
 
-The environmental selection parameters `e1` and `e2` 
-support the following options:
-
-1. SPEA2-based selection
-2. NSGA-II-based selection
-3. Modified NSGA-III-based selection
 
 The neighborhood radius `R` is defined in the normalized 
 objective space. Setting `R = 0` disables neighborhood-based 
@@ -149,17 +141,6 @@ test_DominationCal
 test_FeasibilityexploitationArchive
 test_LayeredProgressiveConstraintArchive
 ```
-
-## Reproducibility
-
-The source code, modified benchmark problems, and regression 
-tests are provided to facilitate verification and reproduction 
-of the proposed algorithm.
-
-For experimental comparisons, the same population size, 
-evaluation budget, benchmark configurations, and performance 
-indicator settings should be used as those reported in 
-the accompanying manuscript.
 
 ## Citation
 
