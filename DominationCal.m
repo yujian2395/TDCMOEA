@@ -45,7 +45,7 @@ function NonDominated = DominationCal(Population, Add, R)
         distance = pdist2(Z,Z);
         sameStatus = feasible == feasible.';
         overlap = R/1000;
-        countThreshold = 10;
+        countThreshold = 15;
 
         for a = 1:numel(candidates)-1
             i = candidates(a);
